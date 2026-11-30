@@ -145,7 +145,7 @@
 
     {% if submission.review_comments %}
         <section class="alert {% if submission.status == 'returned' %}alert-warning{% else %}alert-info{% endif %} mb-4">
-            <div class="fw-bold mb-1">Previous HR review comments</div>
+            <div class="fw-bold mb-1">Previous Managements review comments</div>
             {{ submission.review_comments|linebreaksbr }}
         </section>
     {% endif %}
@@ -158,7 +158,7 @@
             {% csrf_token %}
 
             <div class="mb-3">
-                <label for="review_comments" class="form-label fw-semibold">HR review comments</label>
+                <label for="review_comments" class="form-label fw-semibold">Managements review comments</label>
                 <textarea
                     class="form-control"
                     id="review_comments"

@@ -302,7 +302,7 @@
         <div>
            
             <h1 class="page-title h2 mb-2">
-                {% if is_reviewer %}HR Overview{% else %}Engineer Dashboard{% endif %}
+                {% if is_reviewer %}Managements Overview{% else %}Engineer Dashboard{% endif %}
             </h1>
             <p class="muted mb-0">
                 Welcome back,
@@ -458,7 +458,7 @@
                         <span class="stat-icon icon-green">✓</span>
                         <span>
                             <span class="quick-action-title d-block">Complete Checklist</span>
-                            <span class="quick-action-description">Complete the checklist and submit it for HR review.</span>
+                            <span class="quick-action-description">Complete the checklist and submit it for Managements review.</span>
                         </span>
                     </a>
                 </div>
@@ -578,11 +578,11 @@
                         <td>
                             {% if submission.status == "submitted" %}
                                 <span class="status-pill status-submitted">
-                                    Awaiting HR Review
+                                    Awaiting Managements Review
                                 </span>
                             {% elif submission.status == "reviewed" %}
                                 <span class="status-pill status-reviewed">
-                                    Reviewed by HR
+                                    Reviewed by Managements
                                 </span>
                             {% elif submission.status == "returned" %}
                                 <span class="status-pill status-returned">

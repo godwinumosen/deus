@@ -584,7 +584,7 @@ def create_checklist_submission(request, submission_id=None):
 
                 messages.success(
                     request,
-                    "Your checklist has been submitted successfully for HR review.",
+                    "Your checklist has been submitted successfully for managements review.",
                 )
                 return redirect("site_checkbook:dashboard")
 
@@ -1271,15 +1271,15 @@ def download_checklist_pdf(request, submission_id):
             )
         )
 
-    # HR review comments
+    # managements review comments
     story.append(
-        Paragraph("HR REVIEW COMMENTS", heading_style)
+        Paragraph(" MANAGEMENTS REVIEW COMMENTS", heading_style)
     )
 
     story.append(
         Paragraph(
             safe_text(
-                submission.review_comments or "No HR review comments recorded."
+                submission.review_comments or "No management review comments recorded."
             ),
             normal_style,
         )
@@ -1408,7 +1408,7 @@ Your site checklist has been returned for correction by HR.
 Project: {submission.project.name}
 Checklist: {submission.checklist.title}
 
-HR Comments:
+Managements Comments:
 {review_comments}
 
 Please log in to your Site Checkbook account,

@@ -147,7 +147,7 @@
                                 {% elif activity.status == "returned" %}
                                     This report was returned for correction.
                                 {% elif activity.status == "submitted" %}
-                                    This report is waiting for HR review.
+                                    This report is waiting for managements review.
                                 {% else %}
                                     This report is currently a draft.
                                 {% endif %}
@@ -214,7 +214,7 @@
             {% if is_reviewer and activity.status == "submitted" %}
                 <section class="report-section">
                     <div class="review-panel">
-                        <h2 class="section-heading mb-2">HR Review</h2>
+                        <h2 class="section-heading mb-2">Managements Review</h2>
                         <p class="text-secondary small mb-3">
                             Review the report and supporting photographs before making a decision.
                         </p>

@@ -160,7 +160,7 @@ Deus Magnus Site Checkbook
 
 
 def send_activity_review_notification(activity):
-    """Notify engineer when HR reviews their site activity report."""
+    """Notify engineer when managements reviews their site activity report."""
 
     engineer_email = activity.engineer.email
 
