@@ -45,7 +45,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
 
         <div>
-            <div class="eyebrow mb-2">HR / Inspection Review</div>
+            <div class="eyebrow mb-2">Management Review</div>
             <h1 class="h2 fw-bold mb-2">{{ submission.checklist.title }}</h1>
             <p class="muted mb-0">
                 Review the submitted answers below and record the outcome.
@@ -143,10 +143,15 @@
         {% endfor %}
     </section>
 
-    {% if submission.review_comments %}
+    {% if is_hr_user and submission.review_comments %}
         <section class="alert {% if submission.status == 'returned' %}alert-warning{% else %}alert-info{% endif %} mb-4">
-            <div class="fw-bold mb-1">Previous Managements review comments</div>
+            <div class="fw-bold mb-1">Previous HR review comments</div>
             {{ submission.review_comments|linebreaksbr }}
+        </section>
+    {% elif is_supervisor and submission.supervisor_review_comments %}
+        <section class="alert {% if submission.status == 'returned' %}alert-warning{% else %}alert-info{% endif %} mb-4">
+            <div class="fw-bold mb-1">Previous Supervisor review comments</div>
+            {{ submission.supervisor_review_comments|linebreaksbr }}
         </section>
     {% endif %}
 
@@ -158,14 +163,26 @@
             {% csrf_token %}
 
             <div class="mb-3">
-                <label for="review_comments" class="form-label fw-semibold">Managements review comments</label>
-                <textarea
-                    class="form-control"
-                    id="review_comments"
-                    name="review_comments"
-                    rows="4"
-                    placeholder="Describe any missing information, incorrect answers or corrections required."
-                >{{ submission.review_comments }}</textarea>
+                {% if is_hr_user %}
+                    <label for="review_comments" class="form-label fw-semibold">HR review comments</label>
+                    <textarea
+                        class="form-control"
+                        id="review_comments"
+                        name="review_comments"
+                        rows="4"
+                        placeholder="Describe any missing information, incorrect answers or corrections required."
+                    >{{ submission.review_comments }}</textarea>
+
+                {% elif is_supervisor %}
+                    <label for="supervisor_review_comments" class="form-label fw-semibold">Supervisor review comments</label>
+                    <textarea
+                        class="form-control"
+                        id="supervisor_review_comments"
+                        name="supervisor_review_comments"
+                        rows="4"
+                        placeholder="Enter your supervisor review comments."
+                    >{{ submission.supervisor_review_comments }}</textarea>
+                {% endif %}
             </div>
 
             <div class="d-flex flex-wrap gap-2">

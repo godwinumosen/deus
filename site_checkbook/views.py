@@ -402,11 +402,12 @@ def edit_activity(request, pk):
 
 
 
-
 @login_required
 def review_queue(request):
     if not is_hr_reviewer(request.user):
         raise PermissionDenied
+
+    status_filter = request.GET.get("status", "all")
 
     activities = (
         SiteActivity.objects
@@ -414,11 +415,21 @@ def review_queue(request):
         .order_by("-activity_date", "-created_at")
     )
 
+    if status_filter == "submitted":
+        activities = activities.filter(status="submitted")
+    elif status_filter == "reviewed":
+        activities = activities.filter(status="reviewed")
+    elif status_filter == "returned":
+        activities = activities.filter(status="returned")
+    else:
+        status_filter = "all"
+
     context = {
         "activities": activities,
-        "pending_count": activities.filter(status="submitted").count(),
+        "pending_count": SiteActivity.objects.filter(status="submitted").count(),
         "is_reviewer": True,
         "can_manage_projects": can_manage_projects(request.user),
+        "status_filter": status_filter,
     }
 
     return render(
@@ -426,6 +437,7 @@ def review_queue(request):
         "site_checkbook/review_queue.html",
         context,
     )
+
 
 
 @login_required
@@ -1033,9 +1045,21 @@ def checklist_review_detail(request, submission_id):
         .order_by("question__order", "question_id")
     )
 
+    is_hr_user = (
+        request.user.is_superuser
+        or request.user.groups.filter(name="HR").exists()
+    )
+
+    is_supervisor = (
+        not is_hr_user
+        and request.user.groups.filter(name="Supervisors").exists()
+    )
+
     context = {
         "submission": submission,
         "responses": responses,
+        "is_hr_user": is_hr_user,
+        "is_supervisor": is_supervisor,
     }
 
     return render(
@@ -1318,8 +1342,8 @@ def download_checklist_pdf(request, submission_id):
 @require_POST
 def review_checklist_submission(request, submission_id):
     """
-    HR can mark a submission reviewed or return it for correction.
-    The engineer receives an email after the decision.
+    HR and Supervisors can review a checklist.
+    Their comments are saved separately.
     """
 
     if not is_hr_reviewer(request.user):
@@ -1329,8 +1353,30 @@ def review_checklist_submission(request, submission_id):
         )
         return redirect("site_checkbook:dashboard")
 
+    is_hr_user = (
+        request.user.is_superuser
+        or request.user.groups.filter(name="HR").exists()
+    )
+
+    is_supervisor = (
+        not is_hr_user
+        and request.user.groups.filter(name="Supervisors").exists()
+    )
+
+    if not is_hr_user and not is_supervisor:
+        messages.error(request, "You do not have permission to review.")
+        return redirect("site_checkbook:dashboard")
+
     action = request.POST.get("action")
-    review_comments = request.POST.get("review_comments", "").strip()
+
+    if is_hr_user:
+        review_comments = request.POST.get("review_comments", "").strip()
+        comment_field = "review_comments"
+    else:
+        review_comments = request.POST.get(
+            "supervisor_review_comments", ""
+        ).strip()
+        comment_field = "supervisor_review_comments"
 
     submission = get_object_or_404(
         ChecklistSubmission.objects.select_related(
@@ -1358,32 +1404,38 @@ def review_checklist_submission(request, submission_id):
             submission_id=submission.pk,
         )
 
-    # Save HR decision
     with transaction.atomic():
         submission.status = action
-        submission.review_comments = review_comments
+        setattr(submission, comment_field, review_comments)
 
-        if action == "reviewed":
-            submission.reviewed_at = timezone.now()
-        else:
-            submission.reviewed_at = None
+        if is_hr_user:
+            if action == "reviewed":
+                submission.reviewed_at = timezone.now()
+            else:
+                submission.reviewed_at = None
 
-        submission.save(
-            update_fields=[
+            update_fields = [
                 "status",
                 "review_comments",
                 "reviewed_at",
             ]
-        )
+        else:
+            update_fields = [
+                "status",
+                "supervisor_review_comments",
+            ]
 
-    # SEND EMAIL TO ENGINEER
-    engineer_email = submission.engineer.email
+        submission.save(update_fields=update_fields)
 
-    if engineer_email:
-        if action == "reviewed":
-            subject = "Checklist Reviewed Successfully"
+    # Keep the existing HR email notification.
+    if is_hr_user:
+        engineer_email = submission.engineer.email
 
-            message = f"""
+        if engineer_email:
+            if action == "reviewed":
+                subject = "Checklist Reviewed Successfully"
+
+                message = f"""
 Hello {submission.engineer.username},
 
 Your site checklist has been reviewed successfully by HR.
@@ -1396,11 +1448,10 @@ Status: REVIEWED
 Thank you.
 Deus Magnus Site Checkbook
 """
+            else:
+                subject = "Checklist Returned for Correction"
 
-        else:
-            subject = "Checklist Returned for Correction"
-
-            message = f"""
+                message = f"""
 Hello {submission.engineer.username},
 
 Your site checklist has been returned for correction by HR.
@@ -1418,33 +1469,33 @@ Thank you.
 Deus Magnus Site Checkbook
 """
 
-        try:
-            send_mail(
-                subject=subject,
-                message=message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[engineer_email],
-                fail_silently=False,
-            )
+            try:
+                send_mail(
+                    subject=subject,
+                    message=message,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[engineer_email],
+                    fail_silently=False,
+                )
 
-            messages.success(
-                request,
-                f"Review saved and notification sent to {engineer_email}."
-            )
+                messages.success(
+                    request,
+                    f"Review saved and notification sent to {engineer_email}."
+                )
 
-        except Exception:
+            except Exception:
+                messages.warning(
+                    request,
+                    "Review saved, but the email could not be sent. "
+                    "Please check your email configuration."
+                )
+        else:
             messages.warning(
                 request,
-                "Review saved, but the email could not be sent. "
-                "Please check your email configuration."
+                "Review saved, but this engineer has no email address registered."
             )
-            
-
     else:
-        messages.warning(
-            request,
-            "Review saved, but this engineer has no email address registered."
-        )
+        messages.success(request, "Supervisor review comments saved.")
 
     return redirect("site_checkbook:checklist_review_queue")
 

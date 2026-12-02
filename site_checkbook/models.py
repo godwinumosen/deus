@@ -193,7 +193,10 @@ class ChecklistSubmission(models.Model):
 
     submitted_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    # HR comments - existing field, do not remove
     review_comments = models.TextField(blank=True)
+    # Supervisor comments - new field
+    supervisor_review_comments = models.TextField(blank=True)
 
     class Meta:
         ordering = ["-submitted_at"]

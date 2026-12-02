@@ -251,7 +251,6 @@
 
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4 mb-lg-5">
         <div>
-            <div class="eyebrow mb-2">HR Administration</div>
             <h1 class="page-title h2 mb-2">Site Report Reviews</h1>
             <p class="muted mb-0">
                 Inspect submitted site reports, monitor construction progress and manage review decisions.
@@ -307,9 +306,23 @@
                 <h2 class="h5 fw-bold mb-1">Weekly Work Reports</h2>
                 <p class="small muted mb-0">Reports submitted by construction site engineers.</p>
             </div>
-            <span class="badge text-bg-light border px-3 py-2">
-                {{ activities|length }} report{{ activities|length|pluralize }}
-            </span>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge text-bg-light border px-3 py-2">
+                    {{ activities|length }} report{{ activities|length|pluralize }}
+                </span>
+
+                <form method="get" class="d-flex gap-2">
+                    <select class="form-select" name="status">
+                        <option value="all" {% if status_filter == "all" %}selected{% endif %}>All Reports</option>
+                        <option value="submitted" {% if status_filter == "submitted" %}selected{% endif %}>Awaiting Review</option>
+                        <option value="reviewed" {% if status_filter == "reviewed" %}selected{% endif %}>Reviewed</option>
+                        <option value="returned" {% if status_filter == "returned" %}selected{% endif %}>Returned</option>
+                    </select>
+
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                </form>
+            </div>
         </div>
 
         <div class="table-responsive">
