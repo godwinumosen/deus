@@ -145,7 +145,7 @@
 
     {% if is_hr_user and submission.review_comments %}
         <section class="alert {% if submission.status == 'returned' %}alert-warning{% else %}alert-info{% endif %} mb-4">
-            <div class="fw-bold mb-1">Previous HR review comments</div>
+            <div class="fw-bold mb-1">Previous Management review comments</div>
             {{ submission.review_comments|linebreaksbr }}
         </section>
     {% elif is_supervisor and submission.supervisor_review_comments %}
@@ -164,7 +164,7 @@
 
             <div class="mb-3">
                 {% if is_hr_user %}
-                    <label for="review_comments" class="form-label fw-semibold">HR review comments</label>
+                    <label for="review_comments" class="form-label fw-semibold">Management review comments</label>
                     <textarea
                         class="form-control"
                         id="review_comments"
